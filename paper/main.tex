@@ -1,0 +1,165 @@
+\pdfsuppressptexinfo=-1 \pdfinfoomitdate=1 \pdftrailerid{}
+\def\ANONYMOUS{}
+
+\documentclass{article}
+
+\usepackage{icml2027}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{hyperref}
+\makeatletter
+\def\do@url@hyp{}% url.sty lists the hyphen among the no-break characters
+\g@addto@macro\UrlBreaks{\do\-}
+\makeatother
+\pdfinclusioncopyfonts=1
+\providecolor{mydarkblue}{rgb}{0,0.08,0.45}
+\hypersetup{%
+  pdfborder=0 0 0,
+  pdfpagemode=UseNone,
+  colorlinks=true,
+  linkcolor=mydarkblue,
+  citecolor=mydarkblue,
+  filecolor=mydarkblue,
+  urlcolor=mydarkblue,
+}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\setcounter{secnumdepth}{3}
+
+\newcommand{\undetdup}{\emph{undetected duplicate}}
+\newcommand{\lostfx}{\emph{lost effect}}
+\newcommand{\declamb}{\emph{declared ambiguity}}
+
+\newtheorem{property}{Property}
+\newtheorem{definition}{Definition}
+
+\input{generated/numbers}
+\input{generated/numbers-n1}
+
+
+\newif\ifanonymous
+\anonymousfalse
+\ifdefined\ANONYMOUS \anonymoustrue \fi
+
+\newif\ifagentstudy
+\agentstudyfalse
+\ifdefined\AGENTSTUDY \agentstudytrue \fi
+
+
+\ifanonymous
+  \newcommand{\artifacturl}{available via the submission system}
+  \newcommand{\artifactavail}{available via the submission system}
+  \newcommand{\archiveavail}{available via the submission system}
+  \newcommand{\authorname}{Anonymous Author}
+  \newcommand{\authoraffiliation}{}
+  \newcommand{\authoremail}{}
+  \hypersetup{pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},
+              pdfcreator={},pdfproducer={}}
+\fi
+
+\icmltitlerunning{AEP: Resolve or Declare Unknown Outcomes of API Calls}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{AEP: Resolve or Declare Unknown Outcomes of\\
+    Non-Idempotent API Calls Without Idempotency Keys}
+
+  \icmlsetsymbol{equal}{*}
+
+  \ifanonymous
+    \begin{icmlauthorlist}
+      \icmlauthor{\authorname}{anon}
+    \end{icmlauthorlist}
+    \icmlaffiliation{anon}{\authoraffiliation}
+    \icmlcorrespondingauthor{\authorname}{\authoremail}
+  \fi
+
+  \icmlkeywords{Fault tolerance, non-idempotent APIs, idempotence,
+    distributed coordination, write-ahead logging, fault injection,
+    reliability engineering, autonomous agents}
+
+  \ifanonymous
+    \hypersetup{pdftitle={},pdfkeywords={},pdfauthor={},pdfsubject={}}
+  \fi
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Agents and automation call non-idempotent APIs that accept no idempotency
+key and may not say whether a call was applied. After a crash, retrying risks an unseen
+second effect; not retrying, an unrecorded one. The Agent Execution Protocol (AEP) writes a durable intent before every
+call, never re-sends, resolves what the endpoint can answer, and records the rest as
+\emph{declared ambiguity}. We characterize what recovery can conclude for four endpoint
+classes, model-check small configurations, and test AEP on mock endpoints under process kills,
+with scripted callers, not learned agents; this measures no agent behavior.
+\emph{Detection} (no undetected duplicate, no lost effect) comes from the pre-call record
+and a rule against re-entry, not the durability barrier, if the record stays
+readable, evidence is truthful and fresh, calls settle within a known bound, and the store
+keeps a single timeline. Under a fault that destroys the record, detection needs a record
+that is on disk before the call: AEP lost \RecordLossAepLost{} effects in \RecordLossN{}
+executions, \RecordLossBthreeLost{} without the barrier. The barrier did not save the
+record; AEP completed none of the calls. Redis's \texttt{appendfsync always} also avoided
+the loss. That is one machine, one Redis version and a fault placed where it does the most
+harm. A durable workflow that declares unknowns had no silent failure either, but
+far more ambiguity where the endpoint can answer; one that looks before retrying failed
+silently only where it cannot. \emph{Prevention} (withholding calls whose record may not be
+on disk) is the barrier's and partial.%
+\ifagentstudy
+\ A separate, pre-registered agent-in-the-loop evaluation measures how LLM-based
+callers react to the typed ambiguity.
+\fi
+\end{abstract}
+
+\input{sections/01-introduction}
+\input{sections/02-motivating}
+\input{sections/03-model}
+\input{sections/04-protocol}
+\input{sections/05-implementation}
+\input{sections/06-evaluation}
+\input{sections/07-related}
+\input{sections/09-artifact}
+\input{sections/08-threats}
+
+\section*{Impact Statement}
+\label{sec:impact}
+
+The protocol in this paper targets two silent failure modes that arise
+when automated callers drive enterprise APIs that were not designed to
+be called twice: an unobserved second effect, and a real effect that no
+record accounts for. Making the ambiguity between those two outcomes
+explicit and durable is meant to give an operator something to resolve,
+instead of a silent artifact to discover later. We have not tested whether
+operators act on it, and nothing in the artifact alerts them.
+
+The same mechanism can cause harm. Fail-closed declaration can delay or
+block legitimate operations an operator must then resolve by hand. A
+refutation issued under a stale read, or against an endpoint that
+violates the stated assumptions~(S0--S5), would authorize a duplicate
+on a retrying caller; for payment, settlement or messaging APIs that
+duplicate is real financial or communication harm if the protocol is
+deployed carelessly. The evaluation uses only mock endpoints; no
+production deployment is claimed.
+
+\bibliographystyle{icml2027}
+\bibliography{refs}
+
+\appendix
+\input{appendix}
+
+\end{document}

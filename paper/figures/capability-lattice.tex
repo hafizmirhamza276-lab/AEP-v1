@@ -1,0 +1,47 @@
+
+\begin{tikzpicture}[
+    font=\scriptsize,
+    every node/.style={align=center},
+    cell/.style={
+        rectangle, draw=black, line width=0.5pt,
+        rounded corners=3pt,
+        inner xsep=2.5pt, inner ysep=2.5pt,
+        minimum width=3.3cm, minimum height=1.60cm,
+        text width=3.00cm,
+        fill=black!2,
+    },
+    cellS/.style={cell, line width=1.1pt, fill=black!5},
+    axlbl/.style={font=\scriptsize\itshape, text=black},
+  ]
+
+  \node[axlbl] (col_yes) at (0.0, 2.15) {can prove \textsc{applied}};
+  \node[axlbl] (col_no)  at (3.6, 2.15) {cannot prove \textsc{applied}};
+  \node[axlbl, rotate=90] (row_yes) at (-2.40, 0.95) {can \textsc{refute}};
+  \node[axlbl, rotate=90] (row_no)  at (-2.40,-0.95) {cannot \textsc{refute}};
+
+  \node[cellS] (authoritative) at (0.00, 0.95) {%
+        {\footnotesize\bfseries \textsc{authoritative}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
+        {\scriptsize\itshape evidence sufficient both ways}%
+    };
+  \node[cell] (positive_only) at (0.00, -0.95) {%
+        {\footnotesize\bfseries \textsc{positive-only}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{applied}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
+        {\scriptsize\itshape absence proves nothing}%
+    };
+  \node[cell] (negative_only_readback) at (3.60, 0.95) {%
+        {\footnotesize\bfseries \textsc{negative-only-readback}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{refuted}\textsuperscript{\tiny\,S0--S5}}}}\\[0pt]\mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
+        {\scriptsize\itshape REFUTED only under S0--S5; a rise proves nothing}%
+    };
+  \node[cell] (no_readback) at (3.60, -0.95) {%
+        {\footnotesize\bfseries \textsc{no-readback}}\\[1pt]
+        \mbox{{\setlength{\fboxsep}{1.4pt}\setlength{\fboxrule}{0.3pt}\fcolorbox{black!55}{white}{\strut \textsc{perm.\ ambiguous}}}}
+        \\[1pt]
+        {\scriptsize\itshape endpoint cannot be queried}%
+    };
+
+\end{tikzpicture}

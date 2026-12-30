@@ -1,0 +1,80 @@
+\begin{table*}[t]
+\centering
+\caption{AEP beside the closest works. Rows are not ranked. The three studies in
+the second block measure or specify agents and their runtimes; for them the
+second column is what the study's method or contract relies on.}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & What it does & Endpoint must offer & If still unknown & Evidence \\
+\midrule
+Idempotency key~\cite{jena2025idempotencykey}
+  & replays the result & key support
+  & retry while key is kept & specification \\
+Temporal~\citeyearpar{temporal-retry}
+  & retries by policy & idempotent step
+  & duplicate or loss & run in \cref{app:eval-b5} \\
+Olive~\cite{setty2016olive}
+  & logs intent with lock & effect in its storage
+  & exactly-once in scope & latency, code size \\
+Verified Tool Calls~\cite{mansoor2026verified}
+  & verifies, then retries & postcondition query
+  & best effort without key & simulated faults \\
+Execution Broker~\cite{he2026seb}
+  & reserves a nonce & token or lookup
+  & retry needs evidence & simulated crashes \\
+LogAct~\cite{balakrishnan2026logact}
+  & logs the intention & fenced or idempotent
+  & agent may redo & benchmark, one kill \\
+Action ledger~\cite{xu2026idempotency}
+  & reserves an action & key, target evidence
+  & reported ambiguous & faults, target oracle \\
+\midrule
+Agent retries~\cite{li2026exactlyonce}
+  & studies retries & keys on some writes
+  & escalate or report it & sandbox with ledger \\
+Rerun harm~\cite{trofimov2026recovery}
+  & studies rerun code & state snapshots
+  & harm can remain & recorded runs \\
+Resume Means Resume~\cite{khan2026resume}
+  & resume contract & key, if reply lost & counted as fired
+  & TLA+, test harness \\
+\midrule
+AEP
+  & intent and barrier & a true declared class
+  & declared ambiguity & mock endpoint, TLA+ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Related Work}
+\label{sec:related}
+AEP composes established mechanisms: leases, fenced compare-and-swap,
+write-ahead logging, and an fsync barrier. Declaring an outcome unknown is
+established practice in databases: CockroachDB and FoundationDB return an error
+for a commit of unknown
+result~\cite{cockroach-ambiguous,foundationdb-unknown}, and XA has a code for
+a branch that may have completed heuristically~\cite{xopen1991xa}. We carry it to
+external calls (\cref{tab:comparison,app:related}).
+
+Two recent designs for agents also keep an unknown outcome explicit and do not re-send blindly:
+Agent libOS~\cite{zhang2026libos} and evidence-guided recovery, which plans over declared
+provider capabilities~\cite{zhu2026evidence}.
+
+Our endpoint classes overlap with \citet{li2026exactlyonce}, who labels each
+write by how it can be verified and
+shows that verification alone needs a bound on in-flight time, our S4. The same study found
+fewer duplicates on writes with no read-back than on writes with one, because agents then
+escalated and did not trust a read that missed a late effect~\cite{li2026exactlyonce}.
+\citet{wang2026safe} proves a general limit: if two histories look the same and need
+incompatible next steps, no policy that sees only the observation is safe on both.
+Proposition~2 is a limit of this kind for one class.
+Refuting a call from state saved before it is not new either: XRP
+Ledger clients do so, with a saved ledger index and a lookup by hash~\cite{xrpl-reliable}. We claim only the
+case of an opaque aggregate that foreign writers also move, with the proof of what it cannot
+show, and the barrier ablation scored against a ledger of external effects.
+The closest result to C1 is \citet{xu2026idempotency}, for tool-calling agents: suppressing duplicates and
+resolving outcomes are separate properties, and without a look at the target every
+known crash after the effect stayed ambiguous.

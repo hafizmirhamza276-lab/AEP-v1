@@ -1,0 +1,26 @@
+\section{Motivating Trace}
+\label{sec:motivating}
+
+A worker posts an entry to a ledger API that accepts no key. The provider applies it
+and answers, and the worker is killed before it records the outcome. A supervisor
+finds an unfinished step. Our harness runs this crash with a scripted caller, a mock
+provider and a record of what was really applied (\cref{app:traces}). The systems
+are:
+\begin{itemize}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\item \emph{Retry} (\textbf{B0}) posts twice, and its records show one successful step.
+  Adding a lease (\textbf{B1}) or a fenced state write (\textbf{B2}) does not help:
+  both protect the store, not the provider.
+\item \emph{A durable workflow} (\textbf{B4}, our model of such an engine) logs the step
+  before it runs and retries without limit. It also posts twice: it knows that the
+  step was scheduled, not that the entry was applied. Limited to one attempt
+  (\textbf{B4b}), it records a failure for an entry that exists. \textbf{B4c} is B4b
+  recording ``unknown'' instead, and \textbf{B4r} is B4 reading back before it retries.
+\item \emph{AEP} (\textbf{AEP-full}) finds its intent, never re-sends, and asks what the
+  endpoint can answer. A lookup that finds the entry confirms it. With no read-back,
+  AEP declares the outcome ambiguous and stops. \textbf{B3} is AEP-full without its
+  durability barrier, the wait for the intent to be on disk.
+\end{itemize}
+
+No log the caller writes can hold whether the provider applied the effect, so what is
+achievable is bounded by what the endpoint can be asked.

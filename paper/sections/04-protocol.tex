@@ -1,0 +1,119 @@
+\section{The AEP Protocol}
+\label{sec:protocol}
+
+\Cref{fig:protocol} follows one call; the full ordering is in
+\cref{app:protocol-ordering}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/icml-fig-protocol}
+\caption{The path of one call, with the six crash points of
+\cref{tab:crashpoints} and the state each leaves; point~4 falls inside the
+call. \emph{Detection} comes from the record and the transition table (solid
+blue), under the conditions of \cref{sec:eval-detection}; \emph{prevention},
+which is partial, from the barrier whose acknowledgment
+dispatch needs (dashed orange). B3, whose barriers return without waiting, keeps
+detection under those conditions and loses prevention. If the record is destroyed under
+\texttt{everysec}, it loses both (\cref{sec:eval-rq2}).}
+\label{fig:protocol}
+\end{figure*}
+
+\subsection{P1: Fenced state}
+\label{sec:p1}
+
+\begin{property}[Fenced state]
+No committed state write can be superseded and then resurrected by a stale
+writer. Every write to the state key is admitted only if, in one atomic Lua
+invocation, (a)~the caller's ownership token equals the live value of the lock
+key, and (b)~the stored version equals the caller's expected version and the
+candidate's version equals expected${}+1$.
+\end{property}
+
+This is the fencing-token argument against lease-only
+locking~\cite{kleppmann2016locking}, in one script; P1's declared residuals
+are in \cref{app:protocol-p1}.
+
+\subsection{P2: Detectable ambiguity}
+\label{sec:p2}
+
+\begin{property}[Detectable ambiguity]
+If a \emph{durable} \textsc{about-to-fire} intent exists, then under F1--F5 it
+eventually reaches exactly one \emph{terminal automated} state
+(\textsc{fired-confirmed}, \textsc{failed-confirmed} or
+\textsc{permanently-ambiguous}) and no automated transition moves it
+afterwards. It is never silently re-dispatched, and it is not dropped before its
+retention floor has passed (\cref{sec:p3}).
+This holds provided the recovery loop runs, survives its own pass, can
+eventually obtain the lease, and is not made eligible before the dispatch
+window closes.
+\end{property}
+
+What makes ``barrier before dispatch'' a checked precondition, the gap Redis leaves,
+and the reconciliation delay P2 needs are in \cref{app:protocol-p2}.
+
+\paragraph{Recovery classification} For an eligible intent, under a freshly
+acquired lease and after re-validating status and version, the mapping from
+observation to outcome is total (\cref{tab:classification}). Recovery has no
+reference to the mutation call at all and can only read back. The
+transition table (\cref{fig:statemachine}) has
+no edge back to \textsc{about-to-fire}, checked inside the atomic script. This holds \textbf{within one execution
+only}: the record is keyed by the execution's identifier, so a caller that issues
+the same request again as a new execution is not stopped.
+
+\paragraph{False-positive ambiguity is the price} After a crash between a durable intent
+and transmission, recovery must declare ambiguity although no effect exists.
+
+\subsection{Recovery for the negative-only class}
+\label{sec:protocol-negonly}
+
+Recovery compares the $a_1$ it reads with the baseline in the durable
+record (\cref{sec:model-negonly,tab:classification}). A missing baseline or an aggregate-key mismatch
+gives \textsc{permanently-ambiguous}. So does an $a_1$ below $a_0$, which violates S1 or S5
+and is never read as a refutation. Otherwise the intent is \textsc{refuted}
+(\textsc{failed-confirmed}) if and only if $a_1 - a_0 < d$, and
+\textsc{permanently-ambiguous} at once if not: a rise is permanent, so re-reading
+cannot help. An aggregate never yields
+\emph{applied}: a rise cannot be told apart from a foreign write.
+
+Two propositions, proved in \cref{supp:negonly}, cover this class. The first
+uses only part of S3, that $a_0$ is read before the call; durability is what lets
+recovery find $a_0$.
+
+\textbf{Proposition 1 (soundness).} \emph{Under S0--S5, if recovery observes
+$a_1 - a_0 < d$, the call has not been applied, and it will not be applied
+later.}
+
+\textbf{Proposition 2 (tightness).} \emph{Assume S0--S5, and that foreign
+writers may raise the aggregate by any positive amount. For every unresolved
+record and all values with $a_1 \ge a_0 + d$, there are two executions
+satisfying S0--S5 that produce the same observation, with the call applied in
+one and not in the other. Hence no sound rule that sees only the intent record
+and the aggregate reads can conclude either way when $a_1 - a_0 \ge d$, and the
+refuted region of Proposition 1 is maximal.}
+
+Proposition~3 (\cref{supp:theorem}) extends this to a per-class characterization
+of reachable observations, on the same evidence; for the other classes it follows
+largely from class definitions.
+
+\subsection{P3: Fail-closed liveness bound}
+\label{sec:p3}
+
+\begin{property}[Fail-closed bound]
+Automated reconciliation of one intent terminates within a configurable attempt
+budget and duration budget, after which the intent is placed in a terminal
+automated state and the execution is withdrawn from normal scheduling.
+\end{property}
+
+Two residuals limit what an operator gets: an escalated record is deleted after a
+retention floor even if nobody has acted on it, and nothing alerts
+(\cref{app:protocol-p3}).
+
+\subsection{Model checking}
+\label{sec:modelchecking}
+
+We specify the protocol in TLA+ and check it with TLC, for one execution with
+two workers, two intents and one step. Of the
+\NumTlcTotal{} configurations, \NumTlcPassing{} check that the properties hold.
+The other \NumTlcMustFail{} must fail: each removes one stated
+assumption or is a non-vacuity witness.
+What is not checked or not established is in \cref{app:protocol-mc}.

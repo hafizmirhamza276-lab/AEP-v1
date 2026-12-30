@@ -1,0 +1,25 @@
+\begin{tikzpicture}[
+    every node/.style={font=\footnotesize},
+    state/.style={draw,rounded corners=2pt,inner xsep=5pt,inner ysep=4pt,align=center,fill=black!3,line width=0.5pt},
+    terminal/.style={state,fill=black!8,line width=1.2pt},
+    elabel/.style={font=\footnotesize,inner sep=1.2pt,align=center},
+    to/.style={-{Stealth[length=4.2pt]},shorten >=1.2pt,shorten <=1.2pt,line width=0.6pt},
+  ]
+  \node[state] (none) at (0.00,4.50) {\textsc{none}};
+  \node[state] (atf) at (0.00,2.60) {\textsc{about-to-fire}};
+  \node[state] (fu) at (0.00,0.00) {\textsc{fired-}\\\textsc{unconfirmed}};
+  \node[terminal] (fc) at (-5.00,1.30) {\textsc{fired-}\\\textsc{confirmed}};
+  \node[terminal] (flc) at (5.00,1.30) {\textsc{failed-}\\\textsc{confirmed}};
+  \node[terminal] (pa) at (0.00,-2.20) {\textsc{permanently-}\\\textsc{ambiguous}};
+
+  \draw[to] (none) edge node[elabel,midway,right=2pt,fill=white,inner sep=1.5pt] {CAS $+$ barrier} (atf);
+  \draw[to] (atf) edge node[elabel,midway,right=2pt,fill=white,inner sep=1.5pt] {anything else} (fu);
+  \draw[to] (fu) edge node[elabel,midway,right=2pt,fill=white,inner sep=1.5pt] {budget spent} (pa);
+  \draw[to] (atf) edge node[elabel,midway,above=1.5pt,fill=white,inner sep=1.5pt] {declared success} (fc.north east);
+  \draw[to] (atf) edge node[elabel,midway,above=1.5pt,fill=white,inner sep=1.5pt] {declared failure} (flc.north west);
+  \draw[to] (fu) edge node[elabel,midway,below=1.5pt,fill=white,inner sep=1.5pt] {read-back applied} (fc.south east);
+  \draw[to] (fu) edge node[elabel,midway,below=1.5pt,fill=white,inner sep=1.5pt] {authoritative absence} (flc.south west);
+  \draw[to,out=225,in=185,looseness=2.6] (fu) edge node[elabel,midway,xshift=-18pt,yshift=-12pt,fill=white,inner sep=1.5pt] {unknown; budget left} (fu);
+  \draw[to,dashed,out=160,in=270] (pa) edge (fc);
+  \draw[to,dashed,out=20,in=270] (pa) edge (flc);
+\end{tikzpicture}
